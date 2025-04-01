@@ -49,6 +49,8 @@ enum Error {
     AddDiskConfig(#[source] vmm::config::Error),
     #[error("Error parsing filesystem syntax")]
     AddFsConfig(#[source] vmm::config::Error),
+    #[error("Error parsing patch fs syntax")]
+    PatchFsConfig(vmm::config::Error),
     #[error("Error parsing persistent memory syntax")]
     AddPmemConfig(#[source] vmm::config::Error),
     #[error("Error parsing network syntax")]
@@ -380,6 +382,17 @@ fn rest_api_do_command(matches: &ArgMatches, socket: &mut UnixStream) -> ApiResu
             simple_api_command(socket, "PUT", "add-fs", Some(&fs_config))
                 .map_err(Error::HttpApiClient)
         }
+        Some("patch-fs") => {
+            let patch_fs_config = patch_fs_config(
+                matches
+                    .subcommand_matches("patch-fs")
+                    .unwrap()
+                    .get_one::<String>("patch_fs_config")
+                    .unwrap(),
+            )?;
+            simple_api_command(socket, "PUT", "patch-fs", Some(&patch_fs_config))
+                .map_err(Error::HttpApiClient)
+        }
         Some("add-pmem") => {
             let pmem_config = add_pmem_config(
                 matches
@@ -602,6 +615,16 @@ fn dbus_api_do_command(matches: &ArgMatches, proxy: &DBusApi1ProxyBlocking<'_>) 
             )?;
             proxy.api_vm_add_fs(&fs_config)
         }
+        Some("patch-fs") => {
+            let mount_fs_config = patch_fs_config(
+                matches
+                    .subcommand_matches("patch-fs")
+                    .unwrap()
+                    .get_one::<String>("patch_fs_config")
+                    .unwrap(),
+            )?;
+            proxy.api_vm_patch_fs(&mount_fs_config)
+        }
         Some("add-pmem") => {
             let pmem_config = add_pmem_config(
                 matches
@@ -808,6 +831,13 @@ fn add_fs_config(config: &str) -> Result<String, Error> {
     Ok(fs_config)
 }
 
+fn patch_fs_config(config: &str) -> Result<String, Error> {
+    let patch_fs_config = vmm::config::FsMountConfigInfo::parse(config).map_err(Error::PatchFsConfig)?;
+    let patch_fs_config = serde_json::to_string(&patch_fs_config).unwrap();
+
+    Ok(patch_fs_config)
+}
+
 fn add_pmem_config(config: &str) -> Result<String, Error> {
     let pmem_config = PmemConfig::parse(config).map_err(Error::AddPmemConfig)?;
     let pmem_config = serde_json::to_string(&pmem_config).unwrap();
@@ -953,6 +983,13 @@ fn get_cli_commands_sorted() -> Box<[Command]> {
                 Arg::new("fs_config")
                     .index(1)
                     .help(vmm::vm_config::FsConfig::SYNTAX),
+            ),
+        Command::new("patch-fs")
+            .about("Patch fs device")
+            .arg(
+                Arg::new("patch_fs_config")
+                    .index(1)
+                    .help(vmm::config::FsMountConfigInfo::SYNTAX),
             ),
         Command::new("add-net")
             .about("Add network device")

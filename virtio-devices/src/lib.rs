@@ -38,6 +38,7 @@ pub mod vdpa;
 pub mod vhost_user;
 pub mod vsock;
 pub mod watchdog;
+pub mod fs;
 
 use vm_memory::bitmap::AtomicBitmap;
 use vm_memory::{GuestAddress, GuestMemory};
@@ -53,6 +54,7 @@ pub use self::device::{
 pub use self::epoll_helper::{
     EpollHelper, EpollHelperError, EpollHelperHandler, EPOLL_HELPER_EVENT_LAST,
 };
+pub use self::fs::*;
 pub use self::iommu::{AccessPlatformMapping, Iommu, IommuMapping};
 pub use self::mem::{BlocksState, Mem, VirtioMemMappingSource, VIRTIO_MEM_ALIGN_SIZE};
 pub use self::net::{Net, NetCtrlEpollHandler};
@@ -101,6 +103,8 @@ pub enum ActivateError {
     CreateRateLimiter(#[source] std::io::Error),
     #[error("Failed to activate the vDPA device")]
     ActivateVdpa(#[source] vdpa::Error),
+    #[error("Failed to activate the virtio-fs device")]
+    ActivateVirtioFs(#[source] std::io::Error),
 }
 
 pub type ActivateResult = std::result::Result<(), ActivateError>;

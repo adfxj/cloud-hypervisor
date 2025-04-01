@@ -90,3 +90,4 @@ vm-virtio = { path = "../vm-virtio" }
 vmm-sys-util = { workspace = true, features = ["with-serde"] }
 zbus = { version = "5.7.1", optional = true }
 zerocopy = { workspace = true, features = ["alloc", "derive"] }
+fuse-backend-rs = "0.12.1"

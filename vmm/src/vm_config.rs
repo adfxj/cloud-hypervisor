@@ -9,6 +9,7 @@ use std::{fs, result};
 use net_util::MacAddr;
 use serde::{Deserialize, Serialize};
 use virtio_devices::RateLimiterConfig;
+use virtio_devices::fs::BackendFsConfig;
 
 use crate::landlock::LandlockError;
 use crate::Landlock;
@@ -445,6 +446,7 @@ pub struct PvmemcontrolConfig {}
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub struct FsConfig {
     pub tag: String,
+    #[serde(default)]
     pub socket: PathBuf,
     #[serde(default = "default_fsconfig_num_queues")]
     pub num_queues: usize,
@@ -454,6 +456,8 @@ pub struct FsConfig {
     pub id: Option<String>,
     #[serde(default)]
     pub pci_segment: u16,
+    #[serde(default)]
+    pub backendfs_config: Option<BackendFsConfig>,
 }
 
 pub fn default_fsconfig_num_queues() -> usize {
@@ -464,6 +468,7 @@ pub fn default_fsconfig_queue_size() -> u16 {
     1024
 }
 
+<<<<<<< HEAD
 impl ApplyLandlock for FsConfig {
     fn apply_landlock(&self, landlock: &mut Landlock) -> LandlockResult<()> {
         landlock.add_rule_with_access(self.socket.to_path_buf(), "rw")?;
@@ -471,6 +476,45 @@ impl ApplyLandlock for FsConfig {
     }
 }
 
+=======
+impl Default for FsConfig {
+    fn default() -> Self {
+        Self {
+            tag: "".to_owned(),
+            socket: PathBuf::new(),
+            num_queues: default_fsconfig_num_queues(),
+            queue_size: default_fsconfig_queue_size(),
+            id: None,
+            pci_segment: 0,
+            backendfs_config: None,
+        }
+    }
+}
+
+/// Configuration information of manipulating backend fs for a virtiofs device.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize, Default)]
+pub struct FsMountConfigInfo {
+    /// Mount operations, mount, update, umount
+    pub ops: String,
+    /// The backend fs type to mount.
+    pub fstype: Option<String>,
+    /// the source file/directory the backend fs points to
+    pub source: Option<String>,
+    /// where the backend fs gets mounted
+    pub mountpoint: String,
+    /// backend fs config content in json format
+    pub config: Option<String>,
+    /// virtiofs mount tag name used inside the guest.
+    /// used as the device name during mount.
+    pub tag: String,
+    /// Path to file that contains file lists that should be prefetched by rafs
+    pub prefetch_list_path: Option<String>,
+    /// What size file supports dax
+    pub dax_threshold_size_kb: Option<u64>,
+}
+
+
+>>>>>>> 56e4b8dd (virtio-devices: migrate virtio-fs to fuse-backend-rs)
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub struct PmemConfig {
     pub file: PathBuf,
